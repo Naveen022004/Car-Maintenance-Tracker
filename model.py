@@ -289,21 +289,30 @@ class CarMaintenancePredictor:
             'service_count_6mo': service_count_6mo
         }])
         
-        # Encode categorical features
+        # Encode categorical features safely. A vehicle may use a make/model
+        # that was not present in the randomly generated training sample.
         for col in ['make', 'model', 'fuel_type', 'engine_type']:
-            if col in input_features and col in self.label_encoders:
-                input_features[col] = self.label_encoders[col].transform(input_features[col])
-        
+            encoder = self.label_encoders.get(col)
+            if encoder is not None:
+                value = str(input_features.at[0, col])
+                if value not in encoder.classes_:
+                    # Map unseen categories to a valid learned category so
+                    # prediction does not fail with an unseen-label error.
+                    value = str(encoder.classes_[0])
+                input_features.at[0, col] = encoder.transform([value])[0]
+
         # Make predictions
+        if self.model is None:
+            raise RuntimeError("The maintenance model has not been trained or loaded.")
         needs_maintenance = self.model.predict(input_features)[0]
         maintenance_type = 'none'
         confidence = 0.0
-        
-        if needs_maintenance and hasattr(self, 'maintenance_type_model'):
+
+        if needs_maintenance and self.maintenance_type_model is not None:
             maintenance_type = self.maintenance_type_model.predict(input_features)[0]
             proba = self.maintenance_type_model.predict_proba(input_features)[0]
-            confidence = max(proba)
-        
+            confidence = float(max(proba))
+
         # Generate additional vehicle health metrics
         needs_oil_change = maintenance_type == 'oil_change'
         tire_wear_status = random.choice(['Good', 'Fair', 'Replace Soon'])
