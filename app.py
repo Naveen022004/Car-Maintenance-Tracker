@@ -20,15 +20,33 @@ st.set_page_config(
 # ------------------------------------------------------------------------------
 @st.cache_resource
 def get_predictor():
-    """Load or train the model, cached across user sessions."""
+    """Load a compatible model, or rebuild it when the saved artifact is invalid."""
     predictor = CarMaintenancePredictor()
-    if os.path.exists('car_maintenance_model.pkl'):
-        predictor.load_model('car_maintenance_model.pkl')
-    else:
-        vehicles_df, services_df, fuel_logs_df, issues_df = predictor.generate_synthetic_data()
-        features_df = predictor.preprocess_data(vehicles_df, services_df, fuel_logs_df, issues_df)
-        predictor.train_model(features_df)
-        predictor.save_model("car_maintenance_model.pkl")
+    model_path = "car_maintenance_model.pkl"
+
+    if os.path.exists(model_path):
+        try:
+            predictor.load_model(model_path)
+            return predictor
+        except Exception:
+            # Pickle files are version-sensitive; rebuild instead of crashing the app.
+            st.warning(
+                "The saved model is incompatible with this environment. "
+                "A fresh model is being trained automatically."
+            )
+
+    vehicles_df, services_df, fuel_logs_df, issues_df = predictor.generate_synthetic_data()
+    features_df = predictor.preprocess_data(
+        vehicles_df, services_df, fuel_logs_df, issues_df
+    )
+    predictor.train_model(features_df)
+
+    try:
+        predictor.save_model(model_path)
+    except Exception:
+        # The in-memory model remains usable for this app session.
+        st.info("The model is ready for this session but could not be saved to disk.")
+
     return predictor
 
 predictor = get_predictor()
