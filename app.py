@@ -72,7 +72,10 @@ def predict_maintenance_needed(vehicle_id):
         return True
     
     vehicle_services.sort(key=lambda x: str(x['service_date']), reverse=True)
-    last_service = vehicle_services[0]
+    last_service = next(
+        (s for s in vehicle_services if s['service_id'] == service_id),
+        vehicle_services[0]
+    ) if service_id else vehicle_services[0]
     
     try:
         s_date = datetime.strptime(str(last_service['service_date']), '%Y-%m-%d')
@@ -84,7 +87,7 @@ def predict_maintenance_needed(vehicle_id):
     
     return days_since > 180 or mileage_since > 7500
 
-def get_prediction(vehicle_id):
+def get_prediction(vehicle_id, service_id=None):
     vehicle = next((v for v in st.session_state.vehicles if v['vehicle_id'] == vehicle_id), None)
     if not vehicle:
         return None
@@ -204,7 +207,7 @@ elif menu == "Predict Maintenance":
             selected_s_id = st.selectbox("Service ID", rel_services)
             
             if st.button("Predict Maintenance Need"):
-                result = get_prediction(selected_v_id)
+                result = get_prediction(selected_v_id, selected_s_id)
                 if result is not None:
                     st.success("Prediction generated successfully!")
                     st.write("### Result Output:")
