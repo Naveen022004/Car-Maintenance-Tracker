@@ -1,3 +1,4 @@
+# Runtime dependencies for the Streamlit Cloud app
 streamlit==1.41.1
 pandas==2.2.3
 numpy==1.26.4
