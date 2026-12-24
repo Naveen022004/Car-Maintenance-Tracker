@@ -27,22 +27,22 @@ st.set_page_config(
 # ------------------------------------------------------------------------------
 @st.cache_resource
 def get_predictor():
-    """Load a compatible model, or rebuild it when the saved artifact is invalid."""
+    """Load a compatible model or train one, returning one shared startup dataset."""
     predictor = CarMaintenancePredictor()
     model_path = str(PROJECT_DIR / "car_maintenance_model.pkl")
+
+    # Generate this dataset once and reuse it both for training and the initial UI.
+    vehicles_df, services_df, fuel_logs_df, issues_df = predictor.generate_synthetic_data()
+    initial_data = (vehicles_df, services_df, fuel_logs_df, issues_df)
 
     if os.path.exists(model_path):
         try:
             predictor.load_model(model_path)
-            return predictor
+            return predictor, initial_data
         except Exception:
             # Pickle files are version-sensitive; rebuild instead of crashing the app.
-            st.warning(
-                "The saved model is incompatible with this environment. "
-                "A fresh model is being trained automatically."
-            )
+            pass
 
-    vehicles_df, services_df, fuel_logs_df, issues_df = predictor.generate_synthetic_data()
     features_df = predictor.preprocess_data(
         vehicles_df, services_df, fuel_logs_df, issues_df
     )
@@ -54,9 +54,7 @@ def get_predictor():
         # The in-memory model remains usable for this app session.
         pass
 
-    # Reuse the same generated records for the initial UI session instead of
-    # generating a second synthetic dataset during every cold start.
-    return predictor, (vehicles_df, services_df, fuel_logs_df, issues_df)
+    return predictor, initial_data
 
 predictor, initial_data = get_predictor()
 
