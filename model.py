@@ -305,20 +305,21 @@ class CarMaintenancePredictor:
             'avg_mpg': float(avg_mpg),
             'service_count_6mo': int(service_count_6mo),
         }], columns=self.features)
-        # Match the numeric feature dtypes used when the model was trained.
-        for col in self.features:
-            input_features[col] = pd.to_numeric(input_features[col], errors='raise')
+        # Pass a plain numeric NumPy matrix to scikit-learn. This avoids
+        # pandas 3.x string/extension-dtype assignment and validation issues.
+        input_features = input_features.loc[:, self.features].astype('float64')
+        prediction_input = input_features.to_numpy(dtype=np.float64, copy=True)
 
         # Make predictions
         if self.model is None:
             raise RuntimeError("The maintenance model has not been trained or loaded.")
-        needs_maintenance = self.model.predict(input_features)[0]
+        needs_maintenance = self.model.predict(prediction_input)[0]
         maintenance_type = 'none'
         confidence = 0.0
 
         if needs_maintenance and self.maintenance_type_model is not None:
-            maintenance_type = self.maintenance_type_model.predict(input_features)[0]
-            proba = self.maintenance_type_model.predict_proba(input_features)[0]
+            maintenance_type = self.maintenance_type_model.predict(prediction_input)[0]
+            proba = self.maintenance_type_model.predict_proba(prediction_input)[0]
             confidence = float(max(proba))
 
         # Generate additional vehicle health metrics
