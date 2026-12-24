@@ -163,7 +163,7 @@ if menu == "Dashboard":
 
     st.subheader("Recent Services")
     recent = sorted(st.session_state.services, key=lambda x: str(x['service_date']), reverse=True)[:5]
-    st.dataframe(pd.DataFrame(recent), use_container_width=True)
+    st.dataframe(pd.DataFrame(recent), width="stretch")
 
 # ------------------------------------------------------------------------------
 # 4. View: Vehicles
@@ -171,7 +171,7 @@ if menu == "Dashboard":
 elif menu == "Vehicles":
     st.title("📋 Vehicle List & Details")
     v_df = pd.DataFrame(st.session_state.vehicles)
-    st.dataframe(v_df, use_container_width=True)
+    st.dataframe(v_df, width="stretch")
     
     st.markdown("---")
     st.subheader("Inspect Specific Vehicle")
@@ -187,18 +187,18 @@ elif menu == "Vehicles":
             with c1:
                 st.subheader("Service History")
                 v_services = [s for s in st.session_state.services if s['vehicle_id'] == selected_id]
-                st.dataframe(pd.DataFrame(v_services), use_container_width=True)
+                st.dataframe(pd.DataFrame(v_services), width="stretch")
             with c2:
                 st.subheader("Fuel Logs")
                 v_fuels = [f for f in st.session_state.fuel_logs if f['vehicle_id'] == selected_id]
-                st.dataframe(pd.DataFrame(v_fuels), use_container_width=True)
+                st.dataframe(pd.DataFrame(v_fuels), width="stretch")
 
 # ------------------------------------------------------------------------------
 # 5. View: Services
 # ------------------------------------------------------------------------------
 elif menu == "Services":
     st.title("🛠 Service Records")
-    st.dataframe(pd.DataFrame(st.session_state.services), use_container_width=True)
+    st.dataframe(pd.DataFrame(st.session_state.services), width="stretch")
 
 # ------------------------------------------------------------------------------
 # 6. View: Predict Maintenance
