@@ -275,31 +275,39 @@ class CarMaintenancePredictor:
         else:
             avg_mpg = 0.0
         
-        # Prepare input features
-        input_features = pd.DataFrame([{
+        # Encode categorical values before constructing the DataFrame.
+        # This avoids pandas 3.x string-dtype assignment errors when integer
+        # label codes are written into columns initially inferred as strings.
+        categorical_values = {
             'make': make,
             'model': model,
-            'year': vehicle['year'],
-            'current_mileage': vehicle['current_mileage'],
             'fuel_type': vehicle['fuel_type'],
             'engine_type': vehicle['engine_type'],
-            'days_since_last_service': days_since_last_service,
-            'mileage_since_last_service': mileage_since_last_service,
-            'avg_mpg': avg_mpg,
-            'service_count_6mo': service_count_6mo
-        }])
-        
-        # Encode categorical features safely. A vehicle may use a make/model
-        # that was not present in the randomly generated training sample.
-        for col in ['make', 'model', 'fuel_type', 'engine_type']:
+        }
+        encoded_values = {}
+        for col, raw_value in categorical_values.items():
             encoder = self.label_encoders.get(col)
+            value = str(raw_value)
             if encoder is not None:
-                value = str(input_features.at[0, col])
                 if value not in encoder.classes_:
-                    # Map unseen categories to a valid learned category so
-                    # prediction does not fail with an unseen-label error.
+                    # Use a known category for values absent from training data.
                     value = str(encoder.classes_[0])
-                input_features.at[0, col] = encoder.transform([value])[0]
+                encoded_values[col] = int(encoder.transform([value])[0])
+            else:
+                encoded_values[col] = value
+
+        input_features = pd.DataFrame([{
+            **encoded_values,
+            'year': int(vehicle['year']),
+            'current_mileage': int(vehicle['current_mileage']),
+            'days_since_last_service': int(days_since_last_service),
+            'mileage_since_last_service': int(mileage_since_last_service),
+            'avg_mpg': float(avg_mpg),
+            'service_count_6mo': int(service_count_6mo),
+        }], columns=self.features)
+        # Match the numeric feature dtypes used when the model was trained.
+        for col in self.features:
+            input_features[col] = pd.to_numeric(input_features[col], errors='raise')
 
         # Make predictions
         if self.model is None:
