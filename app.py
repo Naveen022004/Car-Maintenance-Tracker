@@ -52,15 +52,17 @@ def get_predictor():
         predictor.save_model(model_path)
     except Exception:
         # The in-memory model remains usable for this app session.
-        st.info("The model is ready for this session but could not be saved to disk.")
+        pass
 
-    return predictor
+    # Reuse the same generated records for the initial UI session instead of
+    # generating a second synthetic dataset during every cold start.
+    return predictor, (vehicles_df, services_df, fuel_logs_df, issues_df)
 
-predictor = get_predictor()
+predictor, initial_data = get_predictor()
 
 # Initialize dynamic in-memory data tables within Streamlit Session State
 if "data_loaded" not in st.session_state:
-    v_df, s_df, f_df, i_df = predictor.generate_synthetic_data()
+    v_df, s_df, f_df, i_df = initial_data
     st.session_state.vehicles = v_df.to_dict('records')
     st.session_state.services = s_df.to_dict('records')
     st.session_state.fuel_logs = f_df.to_dict('records') if not f_df.empty else []
