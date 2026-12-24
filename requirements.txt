@@ -1,7 +1,7 @@
-# Dependencies for the Streamlit Community Cloud deployment
-streamlit==1.41.1
-pandas==2.2.3
-numpy==1.26.4
-scipy==1.15.3
-scikit-learn==1.6.1
-joblib==1.4.2
+# Python 3.14-compatible Streamlit deployment dependencies
+streamlit==1.69.0
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+scikit-learn==1.10.0
+joblib==1.6.0
