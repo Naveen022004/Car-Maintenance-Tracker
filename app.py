@@ -1,11 +1,18 @@
 import os
-import uuid
+import sys
 import secrets
+from pathlib import Path
 from datetime import datetime
+
 import pandas as pd
 import streamlit as st
 
-# Import your predictor model class
+# Resolve imports relative to this file so Streamlit Cloud can always find
+# model.py, regardless of the process working directory.
+PROJECT_DIR = Path(__file__).resolve().parent
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
+
 from model import CarMaintenancePredictor
 
 # Set page layout configuration
@@ -22,7 +29,7 @@ st.set_page_config(
 def get_predictor():
     """Load a compatible model, or rebuild it when the saved artifact is invalid."""
     predictor = CarMaintenancePredictor()
-    model_path = "car_maintenance_model.pkl"
+    model_path = str(PROJECT_DIR / "car_maintenance_model.pkl")
 
     if os.path.exists(model_path):
         try:
