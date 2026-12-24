@@ -72,10 +72,9 @@ def predict_maintenance_needed(vehicle_id):
         return True
     
     vehicle_services.sort(key=lambda x: str(x['service_date']), reverse=True)
-    last_service = next(
-        (s for s in vehicle_services if s['service_id'] == service_id),
-        vehicle_services[0]
-    ) if service_id else vehicle_services[0]
+    # Always use the newest service record. The previous implementation
+    # referenced an undefined `service_id`, which crashed the Dashboard.
+    last_service = vehicle_services[0]
     
     try:
         s_date = datetime.strptime(str(last_service['service_date']), '%Y-%m-%d')
@@ -105,8 +104,12 @@ def get_prediction(vehicle_id, service_id=None):
         f_df = pd.DataFrame(st.session_state.fuel_logs) if st.session_state.fuel_logs else pd.DataFrame()
         i_df = pd.DataFrame(st.session_state.issues) if st.session_state.issues else pd.DataFrame()
         
+        selected_service = next(
+            (s for s in vehicle_services if service_id and s['service_id'] == service_id),
+            last_service,
+        )
         return predictor.predict_from_ids(
-            vehicle_id, vehicle['make'], vehicle['model'], last_service['service_id'],
+            vehicle_id, vehicle['make'], vehicle['model'], selected_service['service_id'],
             v_df, s_df, f_df, i_df
         )
     except Exception as e:
